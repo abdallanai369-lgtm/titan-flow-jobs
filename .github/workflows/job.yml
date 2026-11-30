@@ -1,0 +1,24 @@
+name: titan-flow-job
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/job.yml'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run job and save result
+        run: |
+          mkdir -p data
+          echo "{\"last_run_utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"trigger\": \"${{ github.event_name }}\", \"run_number\": ${{ github.run_number }}}" > data/heartbeat.json
+          git config user.name "titan-flow-bot"
+          git config user.email "titan-flow-bot@users.noreply.github.com"
+          git add data/heartbeat.json
+          git commit -m "heartbeat" || echo "nothing to commit"
+          git push
